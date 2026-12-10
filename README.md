@@ -4,7 +4,7 @@ A small, local sensor for Philips Titan OS TVs. It combines an ICMP ping and a T
 
 ## Why two signals?
 
-On my Philips 65PUS8550/12, the TV can still answer ping while in standby. A missing ping or Cast response, on its own, is not a good power-off trigger. I wanted my automations to react once there is a meaningful new observation, not every time the TV disappears from the network.
+I use both checks because I don't want a brief network outage to turn my lights or receiver off. On my Philips 65PUS8550/12, with Wake-on-LAN enabled, the TV can still answer ping in standby, while its built-in Cast receiver normally answers only when the TV is on. Ping alone can't tell on from standby, and a missing Cast response alone can't tell standby from a network dropout. So I only count it as standby when the Philips still answers ping but Cast no longer responds. When both respond, I count it as on. The other two combinations leave the last confirmed state alone. This is the combination that worked on my setup without disabling Wake-on-LAN; it's not a claim that no other approach works.
 
 | Ping | Cast TCP 8009 | Confirmed sensor |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Confirm from Home Assistant that the port answers while the TV is on and stops a
 
 ## Limitations
 
-This is a network-based estimate, not a screen-power or HDMI sensor. A brief Cast wake in standby can still look like `on`; a working ping plus a persistent Cast failure can look like standby. The protections cover *ambiguous readings*, not every possible false positive. If no valid reading comes back, the reported state remains the last known one, possibly indefinitely. The three-second standby delay uses the last available sample; it is not a second network test. It is measured from the first observed standby, not from when the TV physically switched off; polling adds up to about five seconds under normal conditions. Use the raw sensor to check freshness. The underlying approach was used on a Philips 65PUS8550/12; other models, firmware and network setups may behave differently. Reports with model and firmware are welcome (please omit IPs, credentials and other private details).
+This is a network-based estimate, not a screen-power or HDMI sensor. A brief Cast wake in standby can still look like `on`; a working ping plus a persistent Cast failure can look like standby. The protections cover *ambiguous readings*, not every possible false positive. If no valid reading comes back, the reported state remains the last known one, possibly indefinitely. In my setup, allow roughly **10 seconds** for a TV state change to show up. That is a rule of thumb, not a fixed timer or a guarantee. A confirmed on reading is used on the next poll; standby adds a three-second delay. The standby delay uses the last available sample; it is not a second network test. It is measured from the first observed standby, not from when the TV physically switched off; polling adds up to about five seconds under normal conditions. Use the raw sensor to check freshness. The underlying approach was used on a Philips 65PUS8550/12; other models, firmware and network setups may behave differently. Reports with model and firmware are welcome (please omit IPs, credentials and other private details).
 
 ## Related work
 
@@ -49,3 +49,4 @@ The independent [Philips Titan OS TV integration](https://github.com/ksooo/ha-ph
 Home Assistant documentation: [Packages](https://www.home-assistant.io/docs/configuration/packages/), [Command line](https://www.home-assistant.io/integrations/command_line/), [Template](https://www.home-assistant.io/integrations/template/).
 
 Run the Python unit tests from the project root: `python3 -m unittest discover -s tests -v`.
+
