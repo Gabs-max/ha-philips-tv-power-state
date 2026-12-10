@@ -1,0 +1,31 @@
+# Replace the example IPv4 address with your TV's reserved address.
+command_line:
+  - sensor:
+      name: Philips TV Network Observation
+      unique_id: philips_tv_network_observation
+      command: "python3 /config/philips_tv_probe.py 192.0.2.10"
+      command_timeout: 5
+      scan_interval: 5
+      value_template: "{{ value_json.observation }}"
+      json_attributes:
+        - ping_ok
+        - cast_ok
+
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.philips_tv_network_observation
+        to: "on"
+      - trigger: state
+        entity_id: sensor.philips_tv_network_observation
+        to: "standby"
+        for: "00:00:03"
+    conditions:
+      - condition: template
+        value_template: >
+          {{ trigger.to_state.state == states('sensor.philips_tv_network_observation') }}
+    sensor:
+      - name: Philips TV Power State
+        unique_id: philips_tv_confirmed_power_state
+        icon: mdi:television
+        state: "{{ trigger.to_state.state }}"
