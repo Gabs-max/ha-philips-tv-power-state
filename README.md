@@ -1,6 +1,6 @@
 # Philips TV Power State for Home Assistant
 
-A small, local sensor for Philips Titan OS TVs. It combines an ICMP ping and a TCP connection to the TV's built-in Cast receiver (port 8009). **It reports a state and never switches any devices.** No TV credentials, cloud account, router port forwarding or polling add-on required.
+A small, local sensor for Philips Titan OS TVs. It combines an ICMP ping and a TCP connection to the TV's built-in Cast receiver (TCP port 8009 by default, configurable). **It reports a state and never switches any devices.** No TV credentials, cloud account, router port forwarding or polling add-on required.
 
 ## Why two signals?
 
@@ -19,7 +19,7 @@ An unavailable or unconfirmed reading does not overwrite the last confirmed stat
 
 1. Enable the TV's built-in Cast functionality and reserve its **IPv4** address in your router. Home Assistant must be able to reach that address over the local network.
 2. Copy `philips_tv_probe.py` into the Home Assistant configuration directory (normally `/config`). Copy `packages/philips_tv_power.yaml` into its `packages/` subdirectory.
-3. Replace `192.0.2.10` in the package with your TV's IPv4 address. The Python script runs where Home Assistant Core runs; if you use a nonstandard installation, the path and Linux `ping` executable must be available there, not only in a terminal add-on.
+3. Replace `192.0.2.10` in the package with your TV's IPv4 address, and change `--cast-port 8009` if your TV advertises a different Cast port (see below). The Python script runs where Home Assistant Core runs; if you use a nonstandard installation, the path and Linux `ping` executable must be available there, not only in a terminal add-on.
 4. If packages are not already configured, add this under the existing `homeassistant:` key in `configuration.yaml` (don't duplicate that key):
 
    ```yaml
@@ -27,8 +27,16 @@ An unavailable or unconfirmed reading does not overwrite the last confirmed stat
      packages: !include_dir_named packages
    ```
 
-5. Check configuration and restart Home Assistant. Look for `sensor.philips_tv_power_state` (your confirmed state) and `sensor.philips_tv_network_observation` (raw reading, with `ping_ok` and `cast_ok` attributes). If Home Assistant assigned a different entity ID to the raw sensor, update its references in the YAML.
+5. In Home Assistant, check the configuration and restart to apply the YAML settings. Look for `sensor.philips_tv_power_state` (your confirmed state) and `sensor.philips_tv_network_observation` (raw reading, with `ping_ok` and `cast_ok` attributes). If Home Assistant assigned a different entity ID to the raw sensor, update its references in the YAML.
 6. Before using the state in automations, check the raw and confirmed sensors with the TV on, in standby, and disconnected from the network. A ping value of `null` indicates an error running ping; check the Core environment.
+
+## Finding your TV's IP address and Cast port
+
+- **TV IP:** Check the network settings on the Philips or look for it in your router's device list. The Philips reachability check uses ICMP ping, so there is no Philips port to look up.
+- **Cast TCP port:** With the TV on and Cast enabled, use a computer on the same local network to look up the TV's `_googlecast._tcp.local.` service. Match the discovered host/IP to the TV, not to an external Chromecast or another receiver. The port shown for that entry is the one to configure. On macOS, run `dns-sd -B _googlecast._tcp local.`, then in a second terminal run `dns-sd -L "YOUR INSTANCE NAME" _googlecast._tcp local.`. On Linux with avahi-utils installed, run `avahi-browse -rt _googlecast._tcp` and look for the entry's `port` field. [Google Cast discovery guide](https://developers.google.com/cast/docs/discovery).
+- **Set it in the package:** Edit the `command:` line in `packages/philips_tv_power.yaml`, for example: `python3 /config/philips_tv_probe.py 192.0.2.10 --cast-port 8010`. Use the real TV IP; 8010 is only an example. Omitting `--cast-port` keeps 8009. This YAML package does not add a settings screen.
+
+Confirm from Home Assistant that the port answers while the TV is on and stops answering in standby while ping still works. If no Cast service is available, or if Cast remains active in standby, this method cannot reliably distinguish the two states on that setup.
 
 ## Limitations
 

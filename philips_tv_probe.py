@@ -7,6 +7,19 @@ import json
 import socket
 import subprocess
 
+DEFAULT_CAST_PORT = 8009
+
+
+def cast_port_arg(value):
+    """Validate the TCP port before making a connection."""
+    try:
+        port = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Cast port must be an integer") from exc
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError("Cast port must be between 1 and 65535")
+    return port
+
 
 def ping(host):
     try:
@@ -28,9 +41,9 @@ def ping(host):
     return None
 
 
-def cast(host):
+def cast(host, port=DEFAULT_CAST_PORT):
     try:
-        with socket.create_connection((host, 8009), timeout=1):
+        with socket.create_connection((host, port), timeout=1):
             return True
     except OSError:
         return False
@@ -47,10 +60,12 @@ def classify(ping_ok, cast_ok):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tv_ipv4", type=IPv4Address)
-    host = str(parser.parse_args().tv_ipv4)
+    parser.add_argument("--cast-port", type=cast_port_arg, default=DEFAULT_CAST_PORT)
+    args = parser.parse_args()
+    host = str(args.tv_ipv4)
     with ThreadPoolExecutor(max_workers=2) as pool:
         ping_future = pool.submit(ping, host)
-        cast_future = pool.submit(cast, host)
+        cast_future = pool.submit(cast, host, args.cast_port)
         ping_ok, cast_ok = ping_future.result(), cast_future.result()
     print(json.dumps({
         "observation": classify(ping_ok, cast_ok),

@@ -1,9 +1,9 @@
-# Replace the example IPv4 address with your TV's reserved address.
+# Set your TV's reserved IPv4 address and its advertised Cast TCP port.
 command_line:
   - sensor:
       name: Philips TV Network Observation
       unique_id: philips_tv_network_observation
-      command: "python3 /config/philips_tv_probe.py 192.0.2.10"
+      command: "python3 /config/philips_tv_probe.py 192.0.2.10 --cast-port 8009"
       command_timeout: 5
       scan_interval: 5
       value_template: "{{ value_json.observation }}"

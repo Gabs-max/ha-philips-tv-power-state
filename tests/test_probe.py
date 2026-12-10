@@ -1,7 +1,11 @@
+import argparse
+import io
+import json
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch, MagicMock
 
-from philips_tv_probe import classify, cast, ping
+from philips_tv_probe import classify, cast, cast_port_arg, main, ping
 
 
 class ObservationTests(unittest.TestCase):
@@ -28,8 +32,28 @@ class ObservationTests(unittest.TestCase):
         connect.return_value = MagicMock()
         self.assertTrue(cast("192.0.2.10"))
         connect.assert_called_with(("192.0.2.10", 8009), timeout=1)
+        self.assertTrue(cast("192.0.2.10", 8010))
+        connect.assert_called_with(("192.0.2.10", 8010), timeout=1)
         connect.side_effect = ConnectionRefusedError
         self.assertFalse(cast("192.0.2.10"))
+
+    def test_port_validation(self):
+        for raw, expected in [("1", 1), ("8009", 8009), ("65535", 65535)]:
+            self.assertEqual(cast_port_arg(raw), expected)
+        for raw in ("0", "-1", "65536", "abc", "8.5"):
+            with self.subTest(raw=raw), self.assertRaises(argparse.ArgumentTypeError):
+                cast_port_arg(raw)
+
+    @patch("philips_tv_probe.ping", return_value=True)
+    @patch("philips_tv_probe.cast", return_value=True)
+    def test_cli_passes_selected_port(self, cast_probe, ping_probe):
+        for tail, expected in [([], 8009), (["--cast-port", "8010"], 8010)]:
+            output = io.StringIO()
+            with patch("sys.argv", ["probe", "192.0.2.10", *tail]), redirect_stdout(output):
+                main()
+            cast_probe.assert_called_with("192.0.2.10", expected)
+            ping_probe.assert_called_with("192.0.2.10")
+            self.assertEqual(json.loads(output.getvalue())["observation"], "on")
 
 
 if __name__ == "__main__":
